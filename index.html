@@ -1,0 +1,733 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>小米智能摄像机母婴看护版</title>
+  <style>
+    :root {
+      --bg: #edf3f8;
+      --panel: rgba(255, 255, 255, 0.78);
+      --line: #ccdae8;
+      --text: #43464a;
+      --sub: #5a708c;
+      --accent: #0076d6;
+      --accent-strong: #005eb3;
+      --hover: #eaf4ff;
+      --shadow: 0 14px 26px rgba(23, 42, 66, 0.10);
+      --radius: 14px;
+      --row-height: 78px;
+      --col-date: 220px;
+      --col-list: 360px;
+      --splitter: 8px;
+    }
+    * { box-sizing: border-box; }
+    *::selection {
+      background: #b7d9ff;
+      color: #0b1b2f;
+    }
+    body {
+      margin: 0;
+      font-family: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+      background:
+        radial-gradient(circle at 86% 3%, #d9ecff 0, transparent 45%),
+        radial-gradient(circle at 8% 92%, #e8f0fb 0, transparent 36%),
+        repeating-linear-gradient(90deg, rgba(17, 44, 74, 0.03) 0 1px, transparent 1px 16px),
+        var(--bg);
+      color: var(--text);
+      line-height: 1.32;
+    }
+    .app {
+      min-height: 100vh;
+      display: grid;
+      grid-template-columns: var(--col-date) var(--splitter) var(--col-list) var(--splitter) minmax(560px, 1fr);
+      gap: 10px;
+      padding: 10px;
+      animation: fade-in 280ms ease-out;
+    }
+    .panel {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      overflow: hidden;
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+    }
+    .panel.date-panel,
+    .panel.list-panel {
+      display: grid;
+      grid-template-rows: auto 1fr;
+      min-height: 0;
+    }
+    .panel.date-panel {
+      height: calc(100vh - 20px);
+    }
+    .panel.list-panel {
+      max-height: calc(100vh - 20px);
+    }
+    .panel.date-panel {
+      grid-column: 1;
+    }
+    .panel.list-panel {
+      grid-column: 3;
+    }
+    .splitter {
+      width: var(--splitter);
+      height: calc(100vh - 20px);
+      border-radius: 6px;
+      border: 1px solid var(--line);
+      background: linear-gradient(180deg, #eef4fb, #dce7f3);
+      cursor: col-resize;
+      user-select: none;
+      touch-action: none;
+      position: relative;
+      transition: background-color 180ms ease, border-color 180ms ease, box-shadow 180ms ease;
+    }
+    .splitter::after {
+      content: "";
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      transform: translate(-50%, -50%);
+      width: 3px;
+      height: 28px;
+      border-radius: 2px;
+      background: #8ea5be;
+    }
+    .splitter:hover {
+      background: linear-gradient(180deg, #e2edfb, #d2e1f5);
+      border-color: #aec5df;
+      box-shadow: 0 0 0 2px rgba(0, 118, 214, 0.12);
+    }
+    .splitter.active {
+      background: linear-gradient(180deg, #d9e9ff, #cfe2fd);
+      border-color: #8cb2e8;
+      box-shadow: 0 0 0 3px rgba(0, 118, 214, 0.20);
+    }
+    .video-pane {
+      grid-column: 5;
+      display: grid;
+      grid-template-rows: auto 1fr;
+      min-height: 0;
+      height: calc(100vh - 20px);
+      border-radius: var(--radius);
+      overflow: hidden;
+      border: 1px solid #2c3e56;
+      background:
+        linear-gradient(180deg, rgba(10, 20, 33, 0.96), rgba(7, 13, 23, 0.98)),
+        #0a111b;
+      box-shadow: 0 18px 30px rgba(12, 24, 40, 0.28);
+    }
+    .video-head {
+      padding: 10px 12px;
+      border-bottom: 1px solid #2a3f5c;
+      background:
+        linear-gradient(90deg, rgba(23, 50, 82, 0.52), rgba(15, 30, 48, 0.18)),
+        rgba(5, 10, 18, 0.88);
+    }
+    .video-head .title,
+    .video-head .muted {
+      color: #deebf8;
+    }
+    .bar {
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--line);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background:
+        linear-gradient(180deg, rgba(249, 252, 255, 0.95), rgba(244, 249, 255, 0.78));
+    }
+    .path-bar {
+      padding: 8px;
+      border-bottom: 1px solid var(--line);
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 6px;
+      background: rgba(244, 249, 255, 0.8);
+    }
+    .path-input {
+      width: 100%;
+      min-width: 0;
+      border: 1px solid #bfd0e3;
+      background: #fff;
+      color: #16314d;
+      border-radius: 9px;
+      padding: 7px 10px;
+      font-size: 12px;
+      outline: none;
+      transition: border-color 160ms ease, box-shadow 160ms ease;
+    }
+    .path-input:focus {
+      border-color: #7fb0e4;
+      box-shadow: 0 0 0 3px rgba(0, 118, 214, 0.14);
+    }
+    .path-hint {
+      margin: 0;
+      font-size: 11px;
+      color: #607896;
+      padding: 0 10px 8px;
+      border-bottom: 1px solid var(--line);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .title {
+      margin: 0;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+    }
+    .muted {
+      margin: 0;
+      color: var(--sub);
+      font-size: 11px;
+      letter-spacing: 0.02em;
+    }
+    .days {
+      overflow: auto;
+      padding: 8px;
+      display: grid;
+      gap: 7px;
+      align-content: start;
+    }
+    .day-btn {
+      width: 100%;
+      border: 1px solid #d5e1ef;
+      background: linear-gradient(180deg, #ffffff, #f6faff);
+      text-align: left;
+      padding: 9px 11px;
+      border-radius: 10px;
+      cursor: pointer;
+      color: var(--text);
+      font-size: 12px;
+      font-weight: 600;
+      transition: all 180ms ease;
+    }
+    .day-btn:hover {
+      background: var(--hover);
+      border-color: #b5cdee;
+      transform: translateX(1px);
+    }
+    .day-btn.active {
+      background: linear-gradient(135deg, var(--accent), var(--accent-strong));
+      border-color: transparent;
+      color: #fff;
+      font-weight: 600;
+      box-shadow: 0 6px 14px rgba(0, 118, 214, 0.25);
+    }
+    .video-box {
+      padding: 10px;
+      background:
+        radial-gradient(circle at 50% 20%, rgba(28, 64, 102, 0.16), transparent 45%),
+        #0a111b;
+      height: 100%;
+    }
+    video {
+      width: 100%;
+      height: 100%;
+      background: #000;
+      border-radius: 12px;
+      display: block;
+      object-fit: contain;
+      border: 1px solid #355170;
+    }
+    .list {
+      min-height: 0;
+      overflow: auto;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 0;
+      align-items: stretch;
+      align-content: flex-start;
+    }
+    .row {
+      display: grid;
+      grid-template-columns: 96px 1fr;
+      gap: 8px;
+      border: 0;
+      border-bottom: 1px solid #dbe6f1;
+      border-radius: 0;
+      padding: 6px 8px;
+      height: var(--row-height);
+      min-height: var(--row-height);
+      max-height: var(--row-height);
+      cursor: pointer;
+      background: #ffffff;
+      transition: background-color 140ms ease;
+    }
+    .row:hover {
+      background: #f4f9ff;
+    }
+    .row.active {
+      background: #eaf4ff;
+      box-shadow: inset 3px 0 0 var(--accent);
+    }
+    .thumb {
+      width: 100%;
+      height: 62px;
+      border-radius: 6px;
+      object-fit: cover;
+      background: linear-gradient(135deg, #e0ebf7, #ccd9e8);
+      border: 1px solid #c6d7e8;
+    }
+    .meta {
+      min-width: 0;
+      display: grid;
+      gap: 4px;
+      align-content: center;
+      overflow: hidden;
+    }
+    .name {
+      font-size: 12px;
+      font-weight: 600;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      color: #102641;
+    }
+    .file {
+      font-size: 11px;
+      color: #6c809a;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .info {
+      font-size: 11px;
+      color: var(--sub);
+      display: flex;
+      gap: 9px;
+      flex-wrap: nowrap;
+      overflow: hidden;
+      white-space: nowrap;
+      text-overflow: ellipsis;
+      line-height: 1.25;
+    }
+    .info span {
+      flex: 0 0 auto;
+      white-space: nowrap;
+    }
+    .btn {
+      border: 1px solid var(--line);
+      background: linear-gradient(180deg, #ffffff, #f2f7ff);
+      color: #1a3a5e;
+      border-radius: 9px;
+      padding: 5px 10px;
+      cursor: pointer;
+      font-size: 11px;
+      font-weight: 600;
+      transition: all 180ms ease;
+    }
+    .btn:hover {
+      background: linear-gradient(180deg, #f6fbff, #e7f2ff);
+      border-color: #b8cfec;
+      color: #0f5fbb;
+    }
+    .btn:disabled {
+      opacity: 0.6;
+      cursor: wait;
+    }
+    .days::-webkit-scrollbar,
+    .list::-webkit-scrollbar {
+      width: 9px;
+      height: 9px;
+    }
+    .days::-webkit-scrollbar-thumb,
+    .list::-webkit-scrollbar-thumb {
+      border: 2px solid transparent;
+      border-radius: 10px;
+      background: linear-gradient(180deg, #c5d7eb, #a9c3df) padding-box;
+    }
+    .days::-webkit-scrollbar-track,
+    .list::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    @keyframes fade-in {
+      from {
+        opacity: 0;
+        transform: translateY(4px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+    @keyframes row-in {
+      from {
+        opacity: 0;
+        transform: translateY(4px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .app,
+      .row,
+      .day-btn,
+      .btn,
+      .splitter {
+        animation: none !important;
+        transition: none !important;
+      }
+    }
+    @media (max-width: 960px) {
+      .app {
+        grid-template-columns: 1fr;
+        grid-template-rows: minmax(280px, 40vh) auto auto;
+        padding: 8px;
+        gap: 8px;
+      }
+      .splitter {
+        display: none;
+      }
+      .video-pane {
+        grid-column: 1;
+        grid-row: 1;
+      }
+      .panel.date-panel {
+        grid-row: 2;
+      }
+      .panel.list-panel {
+        grid-row: 3;
+      }
+      .video-box,
+      .panel.date-panel,
+      .panel.list-panel,
+      .video-pane {
+        height: auto;
+      }
+      .days {
+        overflow: auto hidden;
+        display: flex;
+        white-space: nowrap;
+        max-height: none;
+        gap: 6px;
+        padding-bottom: 4px;
+      }
+      .day-btn {
+        width: auto;
+        flex: 0 0 auto;
+      }
+      .path-bar {
+        grid-template-columns: 1fr;
+      }
+      .row {
+        --row-height: 76px;
+        grid-template-columns: 88px 1fr;
+        padding: 6px;
+      }
+      .thumb { height: 62px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <section class="panel date-panel">
+      <div class="bar">
+        <div>
+          <p class="title">日期筛选</p>
+          <p id="summary" class="muted">加载中...</p>
+        </div>
+        <button id="refresh" class="btn">刷新</button>
+      </div>
+      <div class="path-bar">
+        <input id="rootInput" class="path-input" type="text" placeholder="输入目录路径，例如 /Volumes/MJ_CAM" />
+        <button id="applyRoot" class="btn">应用目录</button>
+      </div>
+      <p id="rootHint" class="path-hint">当前目录: -</p>
+      <div id="days" class="days"></div>
+    </section>
+
+    <div id="splitter1" class="splitter" aria-hidden="true"></div>
+
+    <section class="panel list-panel">
+      <div class="bar">
+        <p class="title">视频列表</p>
+      </div>
+      <div id="list" class="list"></div>
+    </section>
+
+    <div id="splitter2" class="splitter" aria-hidden="true"></div>
+
+    <section class="video-pane">
+      <div class="video-head">
+        <p class="title">小米智能摄像机母婴看护版TF卡视频库</p>
+        <p id="currentDay" class="muted">全部日期</p>
+      </div>
+      <div class="video-box">
+        <video id="player" controls preload="metadata"></video>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    const appEl = document.querySelector('.app');
+    const daysEl = document.getElementById('days');
+    const listEl = document.getElementById('list');
+    const playerEl = document.getElementById('player');
+    const summaryEl = document.getElementById('summary');
+    const currentDayEl = document.getElementById('currentDay');
+    const refreshBtn = document.getElementById('refresh');
+    const rootInput = document.getElementById('rootInput');
+    const applyRootBtn = document.getElementById('applyRoot');
+    const rootHintEl = document.getElementById('rootHint');
+    const splitter1 = document.getElementById('splitter1');
+    const splitter2 = document.getElementById('splitter2');
+
+    let currentDay = null;
+    let currentId = null;
+    let currentRoot = '';
+    let dayStats = new Map();
+
+    const fmtSize = (n) => {
+      const mb = n / (1024 * 1024);
+      if (mb < 1024) return mb.toFixed(1) + ' MB';
+      return (mb / 1024).toFixed(2) + ' GB';
+    };
+
+    const fmtDur = (sec) => {
+      const h = Math.floor(sec / 3600);
+      const m = Math.floor((sec % 3600) / 60);
+      const s = sec % 60;
+      return [h, m, s].map((x) => String(x).padStart(2, '0')).join(':');
+    };
+
+    const fmtCoverTs = (sec) => {
+      if (!sec) return '未知';
+      const dt = new Date(sec * 1000);
+      const p = (n) => String(n).padStart(2, '0');
+      return `${dt.getFullYear()}-${p(dt.getMonth() + 1)}-${p(dt.getDate())} ${p(dt.getHours())}:${p(dt.getMinutes())}:${p(dt.getSeconds())}`;
+    };
+
+    function buildApi(pathname, extra = {}) {
+      const params = new URLSearchParams();
+      if (currentRoot && currentRoot.trim()) params.set('root', currentRoot.trim());
+      for (const [k, v] of Object.entries(extra)) {
+        if (v !== null && v !== undefined && v !== '') {
+          params.set(k, String(v));
+        }
+      }
+      const q = params.toString();
+      return q ? `${pathname}?${q}` : pathname;
+    }
+
+    function getDisplayName(item) {
+      if (item.displayName) return item.displayName;
+      const m = item.fileName.match(/^video_(\d+)_/);
+      const seq = m ? m[1] : '----';
+      return `片段 ${seq} · ${item.startText} - ${item.endText}`;
+    }
+
+    function getCssPx(name, fallback) {
+      const v = getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+      const n = parseFloat(v);
+      return Number.isFinite(n) ? n : fallback;
+    }
+
+    function setupSplitters() {
+      const minDate = 160;
+      const minList = 220;
+      const minVideo = 420;
+      const splitW = getCssPx('--splitter', 6);
+
+      function startDrag(splitterEl, onMove) {
+        splitterEl.addEventListener('pointerdown', (e) => {
+          if (window.matchMedia('(max-width: 960px)').matches) return;
+          splitterEl.classList.add('active');
+          splitterEl.setPointerCapture(e.pointerId);
+          const move = (ev) => onMove(ev.clientX);
+          const up = () => {
+            splitterEl.classList.remove('active');
+            splitterEl.removeEventListener('pointermove', move);
+            splitterEl.removeEventListener('pointerup', up);
+            splitterEl.removeEventListener('pointercancel', up);
+          };
+          splitterEl.addEventListener('pointermove', move);
+          splitterEl.addEventListener('pointerup', up);
+          splitterEl.addEventListener('pointercancel', up);
+        });
+      }
+
+      startDrag(splitter1, (clientX) => {
+        const rect = appEl.getBoundingClientRect();
+        const list = getCssPx('--col-list', 360);
+        const maxDate = rect.width - list - (splitW * 2) - minVideo;
+        const nextDate = Math.max(minDate, Math.min(maxDate, clientX - rect.left));
+        document.documentElement.style.setProperty('--col-date', `${nextDate}px`);
+      });
+
+      startDrag(splitter2, (clientX) => {
+        const rect = appEl.getBoundingClientRect();
+        const date = getCssPx('--col-date', 220);
+        const rawList = clientX - rect.left - date - splitW;
+        const maxList = rect.width - date - (splitW * 2) - minVideo;
+        const nextList = Math.max(minList, Math.min(maxList, rawList));
+        document.documentElement.style.setProperty('--col-list', `${nextList}px`);
+      });
+    }
+
+    async function fetchJson(url) {
+      const r = await fetch(url);
+      const text = await r.text();
+      let parsed = null;
+      try {
+        parsed = text ? JSON.parse(text) : null;
+      } catch (_) {
+        parsed = null;
+      }
+      if (!r.ok) {
+        throw new Error(parsed && parsed.error ? parsed.error : text || `HTTP ${r.status}`);
+      }
+      return parsed;
+    }
+
+    function renderDays(days) {
+      daysEl.innerHTML = '';
+
+      const allBtn = document.createElement('button');
+      allBtn.className = `day-btn ${currentDay === null ? 'active' : ''}`;
+      allBtn.textContent = `全部 (${[...dayStats.values()].reduce((a, b) => a + b, 0)})`;
+      allBtn.onclick = () => {
+        currentDay = null;
+        loadVideos();
+      };
+      daysEl.appendChild(allBtn);
+
+      for (const day of days) {
+        const btn = document.createElement('button');
+        btn.className = `day-btn ${currentDay === day ? 'active' : ''}`;
+        const count = dayStats.get(day) || 0;
+        btn.textContent = `${day} (${count})`;
+        btn.onclick = () => {
+          currentDay = day;
+          loadVideos();
+        };
+        daysEl.appendChild(btn);
+      }
+    }
+
+    function playItem(item) {
+      currentId = item.id;
+      playerEl.src = item.videoUrl;
+      playerEl.play().catch(() => {});
+      for (const row of listEl.querySelectorAll('.row')) {
+        row.classList.toggle('active', row.dataset.id === currentId);
+      }
+    }
+
+    function renderList(items) {
+      listEl.innerHTML = '';
+      if (!items.length) {
+        listEl.innerHTML = '<p class="muted">当前日期没有视频。</p>';
+        return;
+      }
+
+      for (const item of items) {
+        const row = document.createElement('div');
+        row.className = `row ${currentId === item.id ? 'active' : ''}`;
+        row.dataset.id = item.id;
+
+        const thumb = document.createElement('img');
+        thumb.className = 'thumb';
+        thumb.loading = 'lazy';
+        thumb.alt = 'cover';
+        thumb.src = item.coverUrl || '';
+        thumb.onerror = () => {
+          thumb.removeAttribute('src');
+        };
+
+        const meta = document.createElement('div');
+        meta.className = 'meta';
+        meta.innerHTML = `
+          <div class="name">${getDisplayName(item)}</div>
+          <div class="file" title="${item.fileName}">源文件: ${item.fileName}</div>
+          <div class="info"><span>${item.startText} -> ${item.endText}</span><span>${fmtDur(item.durationSec)}</span><span>${fmtSize(item.size)}</span><span>${item.coverFile ? `封面@${fmtCoverTs(item.coverTs)}` : '封面: 无'}</span></div>
+        `;
+
+        row.appendChild(thumb);
+        row.appendChild(meta);
+        row.onclick = () => playItem(item);
+        listEl.appendChild(row);
+      }
+
+      if (!currentId || !items.some((x) => x.id === currentId)) {
+        playItem(items[0]);
+      }
+    }
+
+    async function loadSummary() {
+      const all = await fetchJson(buildApi('/api/videos'));
+      currentRoot = all.rootDir || currentRoot;
+      rootInput.value = currentRoot;
+      rootHintEl.textContent = `当前目录: ${currentRoot}`;
+      summaryEl.textContent = `共 ${all.total} 段视频 / ${all.days.length} 天`;
+      dayStats = new Map();
+      for (const it of all.items) {
+        dayStats.set(it.dayKey, (dayStats.get(it.dayKey) || 0) + 1);
+      }
+      renderDays(all.days);
+    }
+
+    async function loadVideos() {
+      try {
+        const data = await fetchJson(buildApi('/api/videos', { day: currentDay }));
+        currentDayEl.textContent = currentDay ? `日期: ${currentDay}` : '全部日期';
+        renderList(data.items);
+        renderDays(data.days);
+      } catch (err) {
+        listEl.innerHTML = `<p class="muted">加载失败: ${err.message}</p>`;
+      }
+    }
+
+    refreshBtn.onclick = async () => {
+      refreshBtn.disabled = true;
+      try {
+        await fetchJson(buildApi('/api/refresh'));
+        await loadSummary();
+        await loadVideos();
+      } finally {
+        refreshBtn.disabled = false;
+      }
+    };
+
+    async function applyRootDir() {
+      currentRoot = rootInput.value.trim();
+      currentDay = null;
+      currentId = null;
+      summaryEl.textContent = '目录切换中...';
+      currentDayEl.textContent = '全部日期';
+      try {
+        await loadSummary();
+        await loadVideos();
+      } catch (err) {
+        summaryEl.textContent = `目录错误: ${err.message}`;
+        rootHintEl.textContent = `当前目录: ${currentRoot || '-'}`;
+        listEl.innerHTML = `<p class="muted">目录错误: ${err.message}</p>`;
+      }
+    }
+
+    applyRootBtn.onclick = () => {
+      applyRootDir();
+    };
+    rootInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        applyRootDir();
+      }
+    });
+
+    (async () => {
+      setupSplitters();
+      await loadSummary();
+      await loadVideos();
+    })();
+  </script>
+</body>
+</html>
